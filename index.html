@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RRB CBT - Himlayas</title>
+<style>
+    :root {
+        --bg-color: #121212;
+        --surface-color: #1e1e1e;
+        --primary-cyan: #369BFF;
+        --primary-blue: #2979ff;
+        --text-primary: #ffffff;
+        --text-secondary: #b3b3b3;
+        --border-color: #333333;
+        
+        --color-not-visited: #9e9e9e;
+        --color-not-answered: #f44336;
+        --color-answered: #4caf50;
+        --color-marked: #9c27b0;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    
+    /* 100dvh prevents mobile browser URL bars from hiding the bottom elements */
+    body { background-color: var(--bg-color); color: var(--text-primary); height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+    
+    /* Views */
+    .view { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+    .view.active { display: flex; }
+    
+    /* Landing Page */
+    .landing-container { max-width: 800px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; }
+    .landing-container h1 { color: var(--primary-cyan); font-size: 2rem; margin-bottom: 20px; }
+    .instructions { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 10px; padding: 25px; text-align: left; margin-bottom: 30px; line-height: 1.6; }
+    .instructions h3 { color: var(--primary-cyan); margin-bottom: 15px; }
+    .instructions ul { margin-left: 20px; }
+    .start-btn { background: var(--primary-blue); color: #fff; border: none; padding: 15px 30px; font-size: 1.2rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
+    .start-btn:hover { background: #1565c0; transform: scale(1.05); }
+
+    /* Header */
+    .header { background-color: var(--surface-color); border-bottom: 2px solid var(--primary-cyan); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; z-index: 50; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    .header h1 { font-size: 1.2rem; font-weight: 600; color: var(--primary-cyan); }
+    .timer-container { font-size: 1.2rem; font-weight: bold; background: #2a2a2a; padding: 5px 15px; border-radius: 5px; border: 1px solid var(--primary-blue); }
+    
+    /* Mobile Top Bar (Toggle Palette & Submit) */
+    .mobile-top-bar { display: none; width: 100%; flex-shrink: 0; z-index: 40; border-bottom: 1px solid var(--border-color); }
+    .mobile-top-bar button { flex: 1; padding: 12px; border: none; font-weight: bold; font-size: 0.95rem; cursor: pointer; text-transform: uppercase; }
+    .btn-toggle-top { background: #2a2a2a; color: var(--primary-cyan); border-right: 1px solid var(--border-color) !important; }
+    .btn-submit-top { background: var(--color-answered); color: #fff; }
+
+    /* Main Layout */
+    .main-container { display: flex; flex: 1; overflow: hidden; position: relative; }
+    
+    /* Quiz Left Panel */
+    .quiz-left-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    
+    /* Question Scrolling Area */
+    .question-scroll-area { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 40px; }
+    .q-header { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: bold; font-size: 1.1rem; color: var(--primary-cyan); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+    .question-text { font-size: 1.1rem; line-height: 1.6; margin-bottom: 15px; }
+    .question-tamil { font-size: 1.1rem; line-height: 1.6; color: var(--primary-cyan); margin-bottom: 25px; }
+    
+    .options-list { display: flex; flex-direction: column; gap: 12px; }
+    .option-label { display: flex; align-items: center; padding: 12px 15px; background: #2a2a2a; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; transition: 0.2s; }
+    .option-label:hover { border-color: var(--primary-cyan); background: #333; }
+    .option-label input { margin-right: 15px; transform: scale(1.2); accent-color: var(--primary-cyan); }
+    
+    /* Pinned Action Buttons Footer */
+    .action-buttons { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 10px; padding: 15px 20px; background: var(--surface-color); border-top: 1px solid var(--border-color); z-index: 10; box-shadow: 0 -4px 10px rgba(0,0,0,0.3); }
+    .btn { padding: 10px 15px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.2s; color: #fff; text-transform: uppercase; font-size: 0.85rem; display: flex; justify-content: center; align-items: center; text-align: center; }
+    .btn-prev { background: #424242; }
+    .btn-prev:hover { background: #616161; }
+    .btn-clear { background: #f44336; }
+    .btn-clear:hover { background: #d32f2f; }
+    .btn-mark { background: var(--color-marked); }
+    .btn-mark:hover { background: #7b1fa2; }
+    .btn-save { background: var(--primary-blue); margin-left: auto; }
+    .btn-save:hover { background: #1565c0; }
+
+    /* Palette Section */
+    .palette-section { width: 320px; background: var(--surface-color); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; transition: transform 0.3s ease; flex-shrink: 0; }
+    .palette-header { padding: 15px; border-bottom: 1px solid var(--border-color); font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+    .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 15px; overflow-y: auto; }
+    .q-bubble { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.9rem; color: #fff; background: var(--color-not-visited); border: 2px solid transparent; }
+    .q-bubble.active { border-color: var(--primary-cyan); transform: scale(1.1); box-shadow: 0 0 8px var(--primary-cyan); }
+    
+    .status-0 { background: var(--color-not-visited); color: #000; } 
+    .status-1 { background: var(--color-not-answered); } 
+    .status-2 { background: var(--color-answered); } 
+    .status-3 { background: var(--color-marked); } 
+    .status-4 { background: var(--color-marked); position: relative; } 
+    .status-4::after { content: ''; position: absolute; bottom: 2px; right: 2px; width: 8px; height: 8px; background: var(--color-answered); border-radius: 50%; border: 1px solid #fff; }
+
+    .legend { padding: 15px; font-size: 0.8rem; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-box { width: 15px; height: 15px; border-radius: 3px; }
+    .btn-submit-desktop { background: var(--color-answered); width: 100%; padding: 12px; }
+
+    /* Custom Modals (No native alerts) */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+    .modal-content { background: var(--surface-color); padding: 30px; border-radius: 10px; width: 100%; max-width: 500px; border: 1px solid var(--border-color); text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+    .modal-content h2 { color: var(--primary-cyan); margin-bottom: 20px; }
+    .modal-actions { display: flex; justify-content: center; gap: 15px; margin-top: 25px; }
+    
+    /* Results View */
+    .results-container { max-width: 900px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; width: 100%; }
+    .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin: 30px 0; }
+    .stat-box { background: #2a2a2a; padding: 20px; border-radius: 8px; border-bottom: 4px solid #666; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .stat-box.st-score { border-color: var(--primary-cyan); grid-column: span 2; }
+    .stat-box.st-correct { border-color: var(--color-answered); }
+    .stat-box.st-wrong { border-color: var(--color-not-answered); }
+    .stat-box h3 { font-size: 2.5rem; margin-bottom: 5px; }
+    .stat-box.st-score h3 { font-size: 3.5rem; color: var(--primary-cyan); }
+    
+    /* Tabbed Review Section */
+    #detailed-review-section { display: none; margin-top: 40px; }
+    .review-tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+    .tab-btn { background: #2a2a2a; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 12px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; flex: 1; min-width: 110px; text-align: center; transition: 0.2s; }
+    .tab-btn:hover { background: #333; }
+    .tab-btn.active { color: #fff; border-bottom: 3px solid; }
+    .tab-btn[data-tab="correct"].active { border-color: var(--color-answered); background: rgba(76, 175, 80, 0.1); }
+    .tab-btn[data-tab="wrong"].active { border-color: var(--color-not-answered); background: rgba(244, 67, 54, 0.1); }
+    .tab-btn[data-tab="unattempted"].active { border-color: var(--color-not-visited); background: rgba(158, 158, 158, 0.1); }
+    
+    .tab-content { display: none; text-align: left; }
+    .tab-content.active { display: block; }
+    
+    .review-item { padding: 20px; background: #2a2a2a; margin-bottom: 15px; border-radius: 8px; border-left: 5px solid var(--border-color); }
+    .review-item.correct { border-left-color: var(--color-answered); }
+    .review-item.wrong { border-left-color: var(--color-not-answered); }
+    .review-item.unattempted { border-left-color: var(--color-not-visited); }
+    
+    .answer-tag { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; margin-top: 10px; }
+    .tag-correct { background: rgba(76, 175, 80, 0.2); color: #81c784; border: 1px solid #4caf50; }
+    .tag-wrong { background: rgba(244, 67, 54, 0.2); color: #e57373; border: 1px solid #f44336; }
+    .tag-unattempted { background: rgba(158, 158, 158, 0.2); color: #e0e0e0; border: 1px solid #9e9e9e; }
+    
+    .explanation-box { margin-top: 12px; padding: 12px; background: #1e1e1e; border-radius: 5px; border-left: 3px solid var(--primary-cyan); font-size: 0.95rem; line-height: 1.5; color: #ddd; }
+
+    /* MOBILE SPECIFIC OVERRIDES */
+    @media (max-width: 768px) {
+        .mobile-top-bar { display: flex; }
+        .palette-section { position: absolute; top: 0; right: 0; height: 100%; transform: translateX(100%); z-index: 100; box-shadow: -5px 0 15px rgba(0,0,0,0.5); }
+        .palette-section.open { transform: translateX(0); }
+        
+        .result-grid { grid-template-columns: 1fr; }
+        .stat-box.st-score { grid-column: span 1; }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 10px;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        .btn-save { grid-column: span 2; margin-left: 0; padding: 15px; font-size: 1.1rem; order: 1; }
+        .btn-mark { order: 2; padding: 12px; }
+        .btn-clear { order: 3; padding: 12px; }
+        .btn-prev { grid-column: span 2; order: 4; padding: 12px; }
+    }
+</style>
+</head>
+<body>
+
+<!-- VIEW 1: Landing Page -->
+<div id="view-landing" class="view active">
+    <div class="landing-container">
+        <h1>RRB CBT: Himalayas</h1>
+        <div class="instructions">
+            <h3>📝 Instructions:</h3>
+            <ul>
+                <li><strong>Total Questions:</strong> 100 (Bilingual: English & Tamil).</li>
+                <li><strong>Time Allotted:</strong> 30 Minutes.</li>
+                <li><strong>Marking Scheme:</strong> +1 mark for correct answers, <strong>-0.33 marks</strong> for incorrect answers.</li>
+                <li>Questions are shuffled automatically for every attempt.</li>
+                <li>Use the Question Palette to navigate. You can Mark questions for review.</li>
+                <li>Ensure you have a stable connection. Do not refresh the page during the exam.</li>
+            </ul>
+        </div>
+        <button class="start-btn" onclick="startQuiz()">I am ready to begin</button>
+    </div>
+</div>
+
+<!-- VIEW 2: Main Quiz -->
+<div id="view-quiz" class="view">
+    
+    <div class="header">
+        <h1>Himalayas</h1>
+        <div class="timer-container" id="timer">30:00</div>
+    </div>
+
+    <!-- Mobile Explicit Top Bar -->
+    <div class="mobile-top-bar">
+        <button class="btn-toggle-top" onclick="togglePalette()">☰ Question Palette</button>
+        <button class="btn-submit-top" onclick="showSubmitConfirm()">Submit Exam</button>
+    </div>
+
+    <div class="main-container">
+        
+        <!-- Question Panel (Scrollable content + Fixed Footer) -->
+        <div class="quiz-left-panel">
+            
+            <div class="question-scroll-area">
+                <div class="q-header">
+                    <span id="q-no">Question 1</span>
+                    <span style="color: var(--text-secondary); font-size: 0.9rem;">Negative Marks: -0.33</span>
+                </div>
+                
+                <div class="question-text" id="q-text-en">Loading...</div>
+                <div class="question-tamil" id="q-text-ta">ஏற்றுகிறது...</div>
+                
+                <div class="options-list" id="options-container"></div>
+            </div>
+            
+            <!-- Fixed Action Buttons Footer -->
+            <div class="action-buttons">
+                <button class="btn btn-save" onclick="saveAndNext()">Save & Next ►</button>
+                <button class="btn btn-mark" onclick="markAndNext()">Mark & Next</button>
+                <button class="btn btn-clear" onclick="clearResponse()">Clear</button>
+                <button class="btn btn-prev" onclick="prevQuestion()">◄ Previous</button>
+            </div>
+            
+        </div>
+        
+        <!-- Collapsible Palette -->
+        <div class="palette-section" id="palette">
+            <div class="palette-header">
+                <span>Question Palette</span>
+                <button onclick="togglePalette()" class="btn btn-prev" style="padding: 5px; display: none;" id="close-palette-btn">X</button>
+            </div>
+            <div class="palette-grid" id="palette-grid"></div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-box status-2"></div> Answered</div>
+                <div class="legend-item"><div class="legend-box status-1"></div> Not Answered</div>
+                <div class="legend-item"><div class="legend-box status-0"></div> Not Visited</div>
+                <div class="legend-item"><div class="legend-box status-3"></div> Marked</div>
+                <div class="legend-item"><div class="legend-box status-4"></div> Ans & Marked</div>
+            </div>
+            <div style="padding: 15px;">
+                <button class="btn btn-submit btn-submit-desktop" onclick="showSubmitConfirm()">SUBMIT EXAM</button>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<!-- Custom Confirmation Modal -->
+<div class="modal-overlay" id="confirm-modal">
+    <div class="modal-content">
+        <h2>Submit Exam?</h2>
+        <p>Are you sure you want to submit? You will not be able to change your answers.</p>
+        <p id="unanswered-warning" style="color: var(--color-not-answered); margin-top: 10px; font-weight: bold; display: none;"></p>
+        <div class="modal-actions">
+            <button class="btn btn-prev" onclick="closeSubmitConfirm()">No, Go Back</button>
+            <button class="btn btn-submit" style="width: auto; margin-top: 0; padding: 10px 20px;" onclick="submitExam()">Yes, Submit</button>
+        </div>
+    </div>
+</div>
+
+<!-- VIEW 3: Results & Review -->
+<div id="view-results" class="view">
+    <div class="results-container">
+        <h1 style="color: var(--primary-cyan); font-size: 2.2rem; margin-bottom: 20px;">Exam Submitted Successfully</h1>
+        
+        <div class="result-grid">
+            <div class="stat-box st-score">
+                <div>Final Score</div>
+                <h3 id="res-score">0.00</h3>
+                <div style="color: var(--text-secondary); font-size: 0.9rem;" id="out-of-text">(Out of 100)</div>
+            </div>
+            <div class="stat-box st-correct">
+                <h3 id="res-correct">0</h3>
+                <div>Correct</div>
+            </div>
+            <div class="stat-box st-wrong">
+                <h3 id="res-wrong">0</h3>
+                <div>Incorrect</div>
+            </div>
+        </div>
+        
+        <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 25px;">Unattempted Questions: <strong id="res-unattempted" style="color: #fff;">0</strong></p>
+        
+        <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;" id="post-exam-actions">
+            <button class="btn btn-save" onclick="showDetailedReview()">View Detailed Review</button>
+            <button class="btn btn-prev" onclick="location.reload()">Restart Quiz</button>
+        </div>
+        
+        <!-- 3-Section Tabbed Review -->
+        <div id="detailed-review-section">
+            <h2 style="margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Test Review</h2>
+            
+            <div class="review-tabs">
+                <button class="tab-btn" data-tab="correct" onclick="switchTab('correct')">Correct (<span id="tab-count-correct">0</span>)</button>
+                <button class="tab-btn" data-tab="wrong" onclick="switchTab('wrong')">Incorrect (<span id="tab-count-wrong">0</span>)</button>
+                <button class="tab-btn" data-tab="unattempted" onclick="switchTab('unattempted')">Unattempted (<span id="tab-count-unattempted">0</span>)</button>
+            </div>
+            
+            <div id="review-content-correct" class="tab-content"></div>
+            <div id="review-content-wrong" class="tab-content"></div>
+            <div id="review-content-unattempted" class="tab-content"></div>
+        </div>
+        
+    </div>
+</div>
+
+<script>
+const baseQuizData = [
+    // ================= 80 STANDARD MCQS (Q1 - Q80) =================
+    // Block 1 (0, 1, 2, 3) - Physiographic Divisions & Mountain Types
+    // 1 (a: 0)
+    {
+        qE: "Into how many physiographic divisions is India divided based on its varied physical features?",
+        qT: "பல்வேறு இயற்பியல் அம்சங்களின் அடிப்படையில் இந்தியா எத்தனை இயற்கைப் பிரிவுகளாகப் பிரிக்கப்பட்டுள்ளது?",
+        oE: ["Six", "Four", "Five", "Seven"],
+        oT: ["ஆறு", "நான்கு", "ஐந்து", "ஏழு"],
+        a: 0,
+        exp: "India is divided into six physiographic divisions: Himalayas, Northern Plains, Indian Desert, Coastal Plains, Peninsular Plateau, and Islands."
+    },
+    // 2 (a: 1)
+    {
+        qE: "Which is the world's longest mountain range, located in South America and classified as a young fold mountain?",
+        qT: "தென் அமெரிக்காவில் அமைந்துள்ள உலகின் மிக நீளமான இளம் மடிப்பு மலைத்தொடர் எது?",
+        oE: ["Rockies", "Andes", "Alps", "Atlas"],
+        oT: ["ராக்கீஸ்", "ஆண்டிஸ்", "ஆல்ப்ஸ்", "அட்லஸ்"],
+        a: 1,
+        exp: "The Andes in South America is the world's longest mountain range and is a young fold mountain."
+    },
+    // 3 (a: 2)
+    {
+        qE: "Which old fold mountain range separates Asia and Europe?",
+        qT: "ஆசியாவையும் ஐரோப்பாவையும் பிரிக்கும் பழமையான மடிப்பு மலைத்தொடர் எது?",
+        oE: ["Appalachians", "Caucasus", "Ural", "Aravalli"],
+        oT: ["அப்பலாச்சியன்", "காகசஸ்", "யூரல்", "ஆரவல்லி"],
+        a: 2,
+        exp: "The Ural Mountains are old fold mountains that separate Asia and Europe."
+    },
+    // 4 (a: 3)
+    {
+        qE: "In block mountains formed by vertical slippage, what is the raised block of land bounded by faults called?",
+        qT: "செங்குத்து நழுவலால் உருவாகும் பிளவு மலைகளில், பிளவுகளால் சூழப்பட்ட உயர்த்தப்பட்ட நிலப்பகுதி எவ்வாறு அழைக்கப்படுகிறது?",
+        oE: ["Graben", "Geosyncline", "Dun", "Horst"],
+        oT: ["கிராபென்", "ஜியோசின்க்லைன்", "டூன்", "ஹார்ஸ்ட்"],
+        a: 3,
+        exp: "In block mountains, the raised block of land is called a Horst, while the lowered block between two faults is called a Graben or Rift Valley."
+    },
+
+    // Block 2 (2, 0, 3, 1) - Block & Volcanic Mountains
+    // 5 (a: 2)
+    {
+        qE: "In which country are the Harz Mountains, an example of block mountains, located?",
+        qT: "பிளவு மலைகளுக்கு உதாரணமான ஹார்ஸ் மலைகள் எந்த நாட்டில் அமைந்துள்ளன?",
+        oE: ["France", "Ecuador", "Germany", "Japan"],
+        oT: ["பிரான்ஸ்", "ஈக்வடார்", "ஜெர்மனி", "ஜப்பான்"],
+        a: 2,
+        exp: "Harz Mountains are located in Germany, while Vosges Mountains are in France."
+    },
+    // 6 (a: 0)
+    {
+        qE: "Which volcanic mountain is famously known as the 'Lighthouse of the Mediterranean'?",
+        qT: "'மத்தியதரைக் கடலின் கலங்கரை விளக்கம்' என்று பிரபலமாக அழைக்கப்படும் எரிமலை எது?",
+        oE: ["Mt. Stromboli", "Mt. Cotopaxi", "Mt. Kilimanjaro", "Fujiyama"],
+        oT: ["ஸ்ட்ராம்போலி எரிமலை", "கோடோபாக்சி எரிமலை", "கிளிமஞ்சாரோ எரிமலை", "ஃபுஜியாமா"],
+        a: 0,
+        exp: "Mt. Stromboli is known as the 'Lighthouse of the Mediterranean'."
+    },
+    // 7 (a: 3)
+    {
+        qE: "Which is the world's highest active volcano, located on the Chile–Argentina border?",
+        qT: "சிலி–அர்ஜென்டினா எல்லையில் அமைந்துள்ள உலகின் மிக உயரமான செயலில் உள்ள எரிமலை எது?",
+        oE: ["Mt. Cotopaxi", "Mt. Stromboli", "Mt. Kilimanjaro", "Ojos del Salado"],
+        oT: ["கோடோபாக்சி எரிமலை", "ஸ்ட்ராம்போலி எரிமலை", "கிளிமஞ்சாரோ எரிமலை", "ஓஜோஸ் டெல் சலாடோ"],
+        a: 3,
+        exp: "Ojos del Salado on the Chile–Argentina border is the world's highest active volcano."
+    },
+    // 8 (a: 1)
+    {
+        qE: "In which country is the volcanic mountain Mt. Cotopaxi located?",
+        qT: "கோடோபாக்சி எரிமலை எந்த நாட்டில் அமைந்துள்ளது?",
+        oE: ["Japan", "Ecuador", "Tanzania", "Chile"],
+        oT: ["ஜப்பான்", "ஈக்வடார்", "தான்சானியா", "சிலி"],
+        a: 1,
+        exp: "Mt. Cotopaxi is a volcanic mountain located in Ecuador."
+    },
+
+    // Block 3 (1, 3, 0, 2) - Formation of Himalayas & Trans Himalayas
+    // 9 (a: 1)
+    {
+        qE: "Which ancient sea closed due to the collision of the Indo-Australian and Eurasian plates, leading to the formation of the Himalayas?",
+        qT: "இந்தோ-ஆஸ்திரேலிய மற்றும் யூரேசியத் தட்டுகளின் மோதலால் மூடப்பட்டு இமயமலை உருவாகக் காரணமான பழமையான கடல் எது?",
+        oE: ["Panthalassa Sea", "Tethys Sea", "Sargasso Sea", "Aral Sea"],
+        oT: ["பாந்தலசா கடல்", "டெத்திஸ் கடல்", "சர்காசோ கடல்", "ஏரல் கடல்"],
+        a: 1,
+        exp: "The collision of the Indo-Australian and Eurasian tectonic plates closed the ancient Tethys Sea and uplifted its seabed sediments to form the Himalayas."
+    },
+    // 10 (a: 3)
+    {
+        qE: "What is the obsolete geological concept describing a long, linear trough in the Earth's crust where vast sediments accumulate and deform into mountains?",
+        qT: "பூமியின் மேலோட்டில் அதிக வண்டல்கள் சேர்ந்து மலைகளாக உருமாறும் நீண்ட பள்ளத்தை விவரிக்கும் பழைய புவியியல் கருத்து எது?",
+        oE: ["Horst", "Graben", "Karewa", "Geosyncline"],
+        oT: ["ஹார்ஸ்ட்", "கிராபென்", "கரேவா", "ஜியோசின்க்லைன்"],
+        a: 3,
+        exp: "Geosyncline is an obsolete geological concept describing a long, linear trough where sediments accumulate and later deform into mountain ranges."
+    },
+    // 11 (a: 0)
+    {
+        qE: "What is the average elevation of the Trans Himalayas located north of the Great Himalayas?",
+        qT: "பெரிய இமயமலைக்கு வடக்கே அமைந்துள்ள டிரான்ஸ் இமயமலையின் சராசரி உயரம் எவ்வளவு?",
+        oE: ["3,000 m", "1,000 m", "4,000 m", "6,000 m"],
+        oT: ["3,000 மீ", "1,000 மீ", "4,000 மீ", "6,000 மீ"],
+        a: 0,
+        exp: "The Trans Himalayas have an average elevation of 3,000 m, Greater Himalayas 6,000 m, Lesser Himalayas 4,000 m, and Outer Himalayas 1,000 m."
+    },
+    // 12 (a: 2)
+    {
+        qE: "What is the height of K2 (Mt. Godwin-Austen), the highest peak of the Karakoram Range and the world's second-highest peak?",
+        qT: "காரகோரம் மலைத்தொடரின் மிக உயர்ந்த சிகரமும் உலகின் இரண்டாவது உயரமான சிகரமுமான K2-வின் உயரம் எவ்வளவு?",
+        oE: ["8,848 m", "8,598 m", "8,611 m", "8,126 m"],
+        oT: ["8,848 மீ", "8,598 மீ", "8,611 மீ", "8,126 மீ"],
+        a: 2,
+        exp: "K2 (Mt. Godwin-Austen) has a height of 8,611 m."
+    },
+
+    // Block 4 (3, 2, 1, 0) - Trans Himalayas & Glaciers
+    // 13 (a: 3)
+    {
+        qE: "Which tributary of the Indus River flows between the Karakoram Range and the Ladakh Range?",
+        qT: "காரகோரம் மலைத்தொடருக்கும் லடாக் மலைத்தொடருக்கும் இடையே பாயும் சிந்துவின் துணை ஆறு எது?",
+        oE: ["Jhelum", "Chenab", "Sutlej", "Shyok"],
+        oT: ["ஜீலம்", "செனாப்", "சட்லஜ்", "ஷியோக்"],
+        a: 3,
+        exp: "The Shyok River flows between the Karakoram and Ladakh ranges, while the Indus River flows between the Ladakh and Zanskar ranges."
+    },
+    // 14 (a: 2)
+    {
+        qE: "Which peak is the highest peak of the Zanskar Range?",
+        qT: "ஜஸ்கர் மலைத்தொடரின் மிக உயர்ந்த சிகரம் எது?",
+        oE: ["Mt. Rakaposhi", "K2", "Kamet", "Nanga Parbat"],
+        oT: ["ரகாபோஷி சிகரம்", "K2", "காமெட்", "நங்க பர்வதம்"],
+        a: 2,
+        exp: "Kamet peak is the highest peak of the Zanskar Range."
+    },
+    // 15 (a: 1)
+    {
+        qE: "In which year was 'Operation Meghdoot' launched by India at the Siachen Glacier?",
+        qT: "சியாச்சின் பனியாற்றில் இந்தியாவால் 'ஆபரேஷன் மேக்தூத்' எந்த ஆண்டில் தொடங்கப்பட்டது?",
+        oE: ["1971", "1984", "1999", "1962"],
+        oT: ["1971", "1984", "1999", "1962"],
+        a: 1,
+        exp: "Operation Meghdoot was launched in 1984 at the Siachen Glacier, the world's highest battlefield (above 5,700 m)."
+    },
+    // 16 (a: 0)
+    {
+        qE: "Which is the longest glacier in the world overall, located in Antarctica?",
+        qT: "அண்டார்டிகாவில் அமைந்துள்ள உலகின் மிக நீளமான பனியாறு எது?",
+        oE: ["Lambert Glacier", "Fedchenko Glacier", "Siachen Glacier", "Baltoro Glacier"],
+        oT: ["லாம்பர்ட் பனியாறு", "ஃபெட்சென்கோ பனியாறு", "சியாச்சின் பனியாறு", "பால்டோரோ பனியாறு"],
+        a: 0,
+        exp: "The Lambert Glacier in Antarctica is the longest glacier in the world, while Fedchenko Glacier in Tajikistan is the longest non-polar glacier."
+    },
+
+    // Block 5 (0, 2, 1, 3) - Greater Himalayas
+    // 17 (a: 0)
+    {
+        qE: "Which type of rock forms the core of the Greater Himalayas (Himadri)?",
+        qT: "பெரிய இமயமலையின் (இமாத்ரி) மையப்பகுதி எந்த வகைப் பாறையால் ஆனது?",
+        oE: ["Granitic rock", "Basaltic rock", "Limestone", "Sandstone"],
+        oT: ["கிரானைட் பாறை", "பசால்ட் பாறை", "சுண்ணாம்புக்கல்", "மணற்கல்"],
+        a: 0,
+        exp: "The core of the Greater Himalayas is composed of granitic rock and was formed due to asymmetrical folding."
+    },
+    // 18 (a: 2)
+    {
+        qE: "What is the approximate axial length of the Greater Himalayas?",
+        qT: "பெரிய இமயமலையின் அச்சு நீளம் தோராயமாக எவ்வளவு?",
+        oE: ["1,500 km", "2,000 km", "2,500 km", "3,200 km"],
+        oT: ["1,500 கி.மீ", "2,000 கி.மீ", "2,500 கி.மீ", "3,200 கி.மீ"],
+        a: 2,
+        exp: "The Greater Himalayas have an axial range of 2,500 km, width of 120–190 km, and average height of 6,000 m."
+    },
+    // 19 (a: 1)
+    {
+        qE: "Which peak forms the westernmost point of the Greater Himalayas at a height of 8,126 m?",
+        qT: "8,126 மீட்டர் உயரத்துடன் பெரிய இமயமலையின் மேற்குக் கோடியாக அமைந்துள்ள சிகரம் எது?",
+        oE: ["Namcha Barwa", "Nanga Parbat", "Nanda Devi", "Mt. Rakaposhi"],
+        oT: ["நம்சா பர்வா", "நங்க பர்வதம்", "நந்தா தேவி", "ரகாபோஷி சிகரம்"],
+        a: 1,
+        exp: "Nanga Parbat (8,126 m) is the westernmost point and Namcha Barwa is the easternmost point of the Greater Himalayas."
+    },
+    // 20 (a: 3)
+    {
+        qE: "By what local name is Mount Everest known in Tibet?",
+        qT: "எவரெஸ்ட் சிகரம் திபெத்தில் எந்த உள்ளூர்ப் பெயரில் அழைக்கப்படுகிறது?",
+        oE: ["Sagarmatha", "Himadri", "Dhaulagiri", "Chomolungma"],
+        oT: ["சாகர்மாதா", "இமாத்ரி", "தௌலகிரி", "சோமோலுங்மா"],
+        a: 3,
+        exp: "Mount Everest (8,848 m) is called Sagarmatha in Nepal and Chomolungma in Tibet."
+    },
+
+    // Block 6 (1, 0, 3, 2) - Peaks of Greater Himalayas
+    // 21 (a: 1)
+    {
+        qE: "What is the height of Mount Kanchenjunga in Sikkim, the highest peak of the Greater Himalayas in India?",
+        qT: "இந்தியாவில் பெரிய இமயமலையின் மிக உயர்ந்த சிகரமான சிக்கிமின் கஞ்சன்ஜங்காவின் உயரம் எவ்வளவு?",
+        oE: ["8,611 m", "8,598 m", "8,516 m", "8,485 m"],
+        oT: ["8,611 மீ", "8,598 மீ", "8,516 மீ", "8,485 மீ"],
+        a: 1,
+        exp: "Mount Kanchenjunga in Sikkim has a height of 8,598 m."
+    },
+    // 22 (a: 0)
+    {
+        qE: "Which Himalayan peak in Nepal (8,167 m) is also known as 'White Mountain'?",
+        qT: "நேபாளத்தில் அமைந்துள்ள 'வெள்ளை மலை' என்று அழைக்கப்படும் 8,167 மீ உயரமுள்ள இமயமலைச் சிகரம் எது?",
+        oE: ["Dhaulagiri", "Annapurna", "Makalu", "Lhotse"],
+        oT: ["தௌலகிரி", "அன்னபூர்ணா", "மக்காலு", "லோட்சே"],
+        a: 0,
+        exp: "Dhaulagiri (8,167 m) in Nepal is also known as White Mountain."
+    },
+    // 23 (a: 3)
+    {
+        qE: "Which is the highest peak in Uttarakhand at a height of 7,816 m?",
+        qT: "7,816 மீட்டர் உயரத்துடன் உத்தரகாண்டின் மிக உயர்ந்த சிகரம் எது?",
+        oE: ["Mt. Kamet", "Kedarnath", "Banderpoonch", "Nanda Devi"],
+        oT: ["காமெட் சிகரம்", "கேதார்நாத்", "பந்தர்பூஞ்ச்", "நந்தா தேவி"],
+        a: 3,
+        exp: "Nanda Devi (7,816 m) is the highest peak in Uttarakhand, followed by Mt. Kamet (7,756 m)."
+    },
+    // 24 (a: 2)
+    {
+        qE: "What is the height of Mount Lhotse located in Tibet and the Khumbu region of Nepal?",
+        qT: "திபெத் மற்றும் நேபாளத்தின் கும்பு பகுதியில் அமைந்துள்ள லோட்சே சிகரத்தின் உயரம் எவ்வளவு?",
+        oE: ["8,485 m", "8,091 m", "8,516 m", "8,598 m"],
+        oT: ["8,485 மீ", "8,091 மீ", "8,516 மீ", "8,598 மீ"],
+        a: 2,
+        exp: "Mt. Lhotse has a height of 8,516 m, while Mt. Makalu is 8,485 m and Annapurna is 8,091 m."
+    },
+
+    // Block 7 (3, 1, 2, 0) - Lesser & Outer Himalayas
+    // 25 (a: 3)
+    {
+        qE: "By what name are the Lesser Himalayas known in Uttarakhand?",
+        qT: "சிறிய இமயமலை உத்தரகாண்டில் எந்தப் பெயரில் அழைக்கப்படுகிறது?",
+        oE: ["Pir Panjal", "Dhauladhar", "Mahabharat Range", "Nagtibba"],
+        oT: ["பீர் பாஞ்சால்", "தௌலதார்", "மகாபாரத் மலைத்தொடர்", "நாக்திப்பா"],
+        a: 3,
+        exp: "The Lesser Himalayas are called Pir Panjal in J&K, Dhauladhar in Himachal Pradesh, Nagtibba in Uttarakhand, and Mahabharat Range in Nepal."
+    },
+    // 26 (a: 1)
+    {
+        qE: "Which valley in Himachal Pradesh is an example of a transverse valley that cuts across the mountain trend?",
+        qT: "இமாச்சலப் பிரதேசத்தில் மலைத்தொடரின் போக்கிற்குக் குறுக்கே செல்லும் குறுக்குப் பள்ளத்தாக்கிற்கு உதாரணம் எது?",
+        oE: ["Kangra Valley", "Kullu Valley", "Kashmir Valley", "Dehradun"],
+        oT: ["காங்க்ரா பள்ளத்தாக்கு", "குலு பள்ளத்தாக்கு", "காஷ்மீர் பள்ளத்தாக்கு", "டேராடூன்"],
+        a: 1,
+        exp: "Kullu Valley is a transverse valley (cuts across mountain trend), while Kangra Valley is a longitudinal valley (runs parallel to mountain trend)."
+    },
+    // 27 (a: 2)
+    {
+        qE: "Between which two Himalayan ranges is the Kashmir Valley located?",
+        qT: "காஷ்மீர் பள்ளத்தாக்கு எந்த இரு இமயமலைத் தொடர்களுக்கு இடையே அமைந்துள்ளது?",
+        oE: ["Trans and Great Himalayas", "Lesser and Outer Himalayas", "Great and Lesser Himalayas", "Karakoram and Ladakh"],
+        oT: ["டிரான்ஸ் மற்றும் பெரிய இமயமலை", "சிறிய மற்றும் வெளி இமயமலை", "பெரிய மற்றும் சிறிய இமயமலை", "காரகோரம் மற்றும் லடாக்"],
+        a: 2,
+        exp: "The Kashmir Valley lies between the Great Himalayas and the Lesser Himalayas."
+    },
+    // 28 (a: 0)
+    {
+        qE: "What is the portion of the Shivalik (Outer Himalayas) lying in Nepal called?",
+        qT: "நேபாளப் பகுதியில் அமைந்துள்ள சிவாலிக் (வெளி இமயமலை) தொடர் எவ்வாறு அழைக்கப்படுகிறது?",
+        oE: ["Churia Range", "Mahabharat Range", "Duar Range", "Nagtibba Range"],
+        oT: ["சுரியா மலைத்தொடர்", "மகாபாரத் மலைத்தொடர்", "துவார் மலைத்தொடர்", "நாக்திப்பா மலைத்தொடர்"],
+        a: 0,
+        exp: "The portion of the Shivaliks lying in Nepal is called the Churia Range."
+    },
+
+    // Block 8 (2, 3, 0, 1) - Outer Himalayas & Regional Divisions
+    // 29 (a: 2)
+    {
+        qE: "What are the soft unconsolidated deposits in the eastern Himalayas that replace the Shivaliks and are ideal for tea cultivation called?",
+        qT: "கிழக்கு இமயமலையில் சிவாலிக் மலைக்குப் பதிலாகக் காணப்படும் தேயிலை சாகுபடிக்கு ஏற்ற மென்மையான படிவுகள் எவ்வாறு அழைக்கப்படுகின்றன?",
+        oE: ["Duns", "Karewas", "Duars", "Bugyals"],
+        oT: ["டூன்கள்", "கரேவாக்கள்", "துவார்கள்", "புக்யால்கள்"],
+        a: 2,
+        exp: "Duars replace the Shivaliks in the eastern part and are soft unconsolidated deposits well suited for tea cultivation."
+    },
+    // 30 (a: 3)
+    {
+        qE: "Which is the largest longitudinal valley (Dun) in India formed between the Lesser Himalayas and the Shivaliks?",
+        qT: "சிறிய இமயமலைக்கும் சிவாலிக் மலைக்கும் இடையே உருவான இந்தியாவின் மிகப்பெரிய நீளமான பள்ளத்தாக்கு (டூன்) எது?",
+        oE: ["Kotli Dun", "Patli Dun", "Pinjore Dun", "Dehradun"],
+        oT: ["கோட்லி டூன்", "பட்லி டூன்", "பிஞ்சோர் டூன்", "டேராடூன்"],
+        a: 3,
+        exp: "Dehradun is the largest Dun in India."
+    },
+    // 31 (a: 0)
+    {
+        qE: "Between which two rivers do the Punjab Himalayas extend?",
+        qT: "பஞ்சாப் இமயமலை எந்த இரு ஆறுகளுக்கு இடையே பரவியுள்ளது?",
+        oE: ["Indus and Sutlej", "Sutlej and Kali", "Kali and Teesta", "Teesta and Dihang"],
+        oT: ["சிந்து மற்றும் சட்லஜ்", "சட்லஜ் மற்றும் காளி", "காளி மற்றும் டீஸ்டா", "டீஸ்டா மற்றும் திஹாங்"],
+        a: 0,
+        exp: "Punjab Himalayas lie between the Indus and Sutlej rivers."
+    },
+    // 32 (a: 1)
+    {
+        qE: "Between which two rivers do the Nepal Himalayas extend?",
+        qT: "நேபாள இமயமலை எந்த இரு ஆறுகளுக்கு இடையே பரவியுள்ளது?",
+        oE: ["Sutlej and Kali", "Kali and Teesta", "Teesta and Dihang", "Indus and Sutlej"],
+        oT: ["சட்லஜ் மற்றும் காளி", "காளி மற்றும் டீஸ்டா", "டீஸ்டா மற்றும் திஹாங்", "சிந்து மற்றும் சட்லஜ்"],
+        a: 1,
+        exp: "Nepal Himalayas lie between the Kali and Teesta rivers."
+    },
+
+    // Block 9 (0, 3, 2, 1) - Regional Divisions, Lakes & Tribes
+    // 33 (a: 0)
+    {
+        qE: "Between which two rivers do the Assam Himalayas extend?",
+        qT: "அசாம் இமயமலை எந்த இரு ஆறுகளுக்கு இடையே பரவியுள்ளது?",
+        oE: ["Teesta and Dihang", "Kali and Teesta", "Sutlej and Kali", "Kameng and Subansiri"],
+        oT: ["டீஸ்டா மற்றும் திஹாங்", "காளி மற்றும் டீஸ்டா", "சட்லஜ் மற்றும் காளி", "காமெங் மற்றும் சுபன்சிரி"],
+        a: 0,
+        exp: "Assam Himalayas lie between the Teesta and Dihang rivers."
+    },
+    // 34 (a: 3)
+    {
+        qE: "Which local variety of saffron is grown in the Karewa formations of the Kashmir Valley?",
+        qT: "காஷ்மீர் பள்ளத்தாக்கின் கரேவா படிவுகளில் பயிரிடப்படும் உள்ளூர் குங்குமப்பூ வகை எது?",
+        oE: ["Bugyal", "Duar", "Jhum", "Zafran"],
+        oT: ["புக்யால்", "துவார்", "ஜூம்", "ஜாஃப்ரான்"],
+        a: 3,
+        exp: "Karewa formations (glacial and lacustrine deposits) in the Kashmir Valley are used to grow Zafran, a local variety of saffron."
+    },
+    // 35 (a: 2)
+    {
+        qE: "Which pair of lakes in the Kashmir and Ladakh region are saltwater lakes?",
+        qT: "காஷ்மீர் மற்றும் லடாக் பகுதியில் அமைந்துள்ள உப்பு நீர் ஏரிகளின் இணை எது?",
+        oE: ["Dal and Wular", "Wular and Pangong Tso", "Pangong Tso and Tso Moriri", "Dal and Tso Moriri"],
+        oT: ["தால் மற்றும் வூலர்", "வூலர் மற்றும் பாங்காங் சோ", "பாங்காங் சோ மற்றும் சோ மோரிரி", "தால் மற்றும் சோ மோரிரி"],
+        a: 2,
+        exp: "Pangong Tso and Tso Moriri are saltwater lakes, while Dal and Wular are freshwater lakes."
+    },
+    // 36 (a: 1)
+    {
+        qE: "Which nomadic tribe of the Himachal and Uttarakhand Himalayas migrates to high-altitude summer grasslands called 'Bugyals'?",
+        qT: "இமாச்சல் மற்றும் உத்தரகாண்ட் இமயமலையில் 'புக்யால்கள்' எனப்படும் கோடைக்காலப் புல்வெளிகளுக்கு இடம்பெயரும் நாடோடிப் பழங்குடியினர் யார்?",
+        oE: ["Lepcha", "Bhotia", "Monpa", "Mishmi"],
+        oT: ["லெப்சா", "போட்டியா", "மோன்பா", "மிஷ்மி"],
+        a: 1,
+        exp: "The Bhotia tribe lives in the valleys of the Greater Himalayas and migrates to the 'Bugyals' (summer grasslands) during summer."
+    },
+
+    // Block 10 (1, 2, 0, 3) - Darjeeling, Arunachal & Purvanchal
+    // 37 (a: 1)
+    {
+        qE: "Which tribes inhabit the higher elevations of the Darjeeling and Sikkim Himalayas?",
+        qT: "டார்ஜிலிங் மற்றும் சிக்கிம் இமயமலையின் உயரமான பகுதிகளில் வசிக்கும் பழங்குடியினர் யார்?",
+        oE: ["Bhotia and Monpa", "Lepcha and Bhutia", "Dafla and Abor", "Mishmi and Nyishi"],
+        oT: ["போட்டியா மற்றும் மோன்பா", "லெப்சா மற்றும் பூட்டியா", "டஃப்லா மற்றும் அபோர்", "மிஷ்மி மற்றும் நைஷி"],
+        a: 1,
+        exp: "The Lepcha and Bhutia tribes live in the higher elevations of the Darjeeling and Sikkim Himalayas."
+    },
+    // 38 (a: 2)
+    {
+        qE: "Which shifting cultivation (slash-and-burn) practice is commonly followed by tribes of the Arunachal Himalayas?",
+        qT: "அருணாச்சல இமயமலைப் பழங்குடியினரால் பொதுவாகப் பின்பற்றப்படும் இடமாற்று வேளாண்மை முறை எது?",
+        oE: ["Terrace farming", "Karewa farming", "Jhumming", "Duar farming"],
+        oT: ["படிக்கட்டு வேளாண்மை", "கரேவா வேளாண்மை", "ஜூம் வேளாண்மை", "துவார் வேளாண்மை"],
+        a: 2,
+        exp: "Jhumming (slash-and-burn or shifting cultivation) is practiced by most tribes of the Arunachal Himalayas."
+    },
+    // 39 (a: 0)
+    {
+        qE: "Which state in the Purvanchal region is also known as the 'Molasses Basin'?",
+        qT: "பூர்வாஞ்சல் பகுதியில் 'மொலாசஸ் படுகை' என்று அழைக்கப்படும் மாநிலம் எது?",
+        oE: ["Mizoram", "Manipur", "Nagaland", "Tripura"],
+        oT: ["மிசோரம்", "மணிப்பூர்", "நாகாலாந்து", "திரிபுரா"],
+        a: 0,
+        exp: "Mizoram is also known as the 'Molasses Basin'."
+    },
+    // 40 (a: 3)
+    {
+        qE: "Which significant river flows through Manipur and Mizoram in the Purvanchal region?",
+        qT: "பூர்வாஞ்சல் பகுதியில் மணிப்பூர் மற்றும் மிசோரம் வழியாகப் பாயும் முக்கிய ஆறு எது?",
+        oE: ["Kameng", "Subansiri", "Teesta", "Barak"],
+        oT: ["காமெங்", "சுபன்சிரி", "டீஸ்டா", "பராக்"],
+        a: 3,
+        exp: "The Barak is a significant river in Manipur and Mizoram."
+    },
+
+    // Block 11 (2, 0, 1, 3) - Purvanchal & Orientation
+    // 41 (a: 2)
+    {
+        qE: "Which is the world's only floating lake, located in the state of Manipur?",
+        qT: "மணிப்பூர் மாநிலத்தில் அமைந்துள்ள உலகின் ஒரே மிதக்கும் ஏரி எது?",
+        oE: ["Wular Lake", "Pangong Tso", "Loktak Lake", "Mansarowar Lake"],
+        oT: ["வூலர் ஏரி", "பாங்காங் சோ", "லோக்தக் ஏரி", "மானசரோவர் ஏரி"],
+        a: 2,
+        exp: "Loktak Lake in Manipur is the world's only floating lake, home to Keibul Lamjao National Park."
+    },
+    // 42 (a: 0)
+    {
+        qE: "What is the general orientation of the Himalayas in Jammu & Kashmir?",
+        qT: "ஜம்மு & காஷ்மீரில் இமயமலையின் பொதுவான திசை அமைப்பு என்ன?",
+        oE: ["North-West to South-East", "East to West", "South-West to North-East", "North to South"],
+        oT: ["வடமேற்கிலிருந்து தென்கிழக்காக", "கிழக்கிலிருந்து மேற்காக", "தென்மேற்கிலிருந்து வடகிழக்காக", "வடக்கிலிருந்து தெற்காக"],
+        a: 0,
+        exp: "Orientation of Himalayas: J&K (NW–SE), Sikkim (E–W), Arunachal (SW–NE), and Eastern Himalayas (N–S)."
+    },
+    // 43 (a: 1)
+    {
+        qE: "What is the general orientation of the Himalayas in Sikkim?",
+        qT: "சிக்கிமில் இமயமலையின் பொதுவான திசை அமைப்பு என்ன?",
+        oE: ["North-West to South-East", "East to West", "North to South", "South-West to North-East"],
+        oT: ["வடமேற்கிலிருந்து தென்கிழக்காக", "கிழக்கிலிருந்து மேற்காக", "வடக்கிலிருந்து தெற்காக", "தென்மேற்கிலிருந்து வடகிழக்காக"],
+        a: 1,
+        exp: "In Sikkim, the Himalayas have an East–West orientation."
+    },
+    // 44 (a: 3)
+    {
+        qE: "What is the basic alignment of the Eastern Hills (Purvanchal Hills) extending from Arunachal Pradesh to Mizoram?",
+        qT: "அருணாச்சலப் பிரதேசத்திலிருந்து மிசோரம் வரை பரவியுள்ள கிழக்கு மலைகளின் (பூர்வாஞ்சல்) அடிப்படை திசை அமைப்பு என்ன?",
+        oE: ["East to West", "North-West to South-East", "South-West to North-East", "North to South"],
+        oT: ["கிழக்கிலிருந்து மேற்காக", "வடமேற்கிலிருந்து தென்கிழக்காக", "தென்மேற்கிலிருந்து வடகிழக்காக", "வடக்கிலிருந்து தெற்காக"],
+        a: 3,
+        exp: "The Eastern / Purvanchal Hills have a basic North-to-South alignment."
+    },
+
+    // Block 12 (3, 0, 2, 1) - J&K and Ladakh Passes
+    // 45 (a: 3)
+    {
+        qE: "Which is the highest mountain pass that connects India and China?",
+        qT: "இந்தியாவையும் சீனாவையும் இணைக்கும் மிக உயரமான மலைக் கணவாய் எது?",
+        oE: ["Zoji La", "Banihal Pass", "Burzil Pass", "Karakoram Pass"],
+        oT: ["ஜோஜி லா", "பனிஹால் கணவாய்", "புர்சில் கணவாய்", "காரகோரம் கணவாய்"],
+        a: 3,
+        exp: "Karakoram Pass is the highest pass connecting India and China."
+    },
+    // 46 (a: 0)
+    {
+        qE: "Which two passes connect Jammu to Srinagar?",
+        qT: "ஜம்முவை ஸ்ரீநகருடன் இணைக்கும் இரு கணவாய்கள் எவை?",
+        oE: ["Pir Panjal Pass and Banihal Pass", "Zoji La and Burzil Pass", "Khardung La and Photu La", "Chang La and Lanak La"],
+        oT: ["பீர் பாஞ்சால் மற்றும் பனிஹால் கணவாய்", "ஜோஜி லா மற்றும் புர்சில் கணவாய்", "கர்துங் லா மற்றும் ஃபோட்டு லா", "சாங் லா மற்றும் லனாக் லா"],
+        a: 0,
+        exp: "Pir Panjal Pass and Banihal Pass connect Jammu to Srinagar."
+    },
+    // 47 (a: 2)
+    {
+        qE: "Which mountain pass lies between Srinagar and Gilgit?",
+        qT: "ஸ்ரீநகருக்கும் கில்கிட்டிற்கும் இடையே அமைந்துள்ள மலைக் கணவாய் எது?",
+        oE: ["Zoji La", "Banihal Pass", "Burzil Pass", "Pensi La"],
+        oT: ["ஜோஜி லா", "பனிஹால் கணவாய்", "புர்சில் கணவாய்", "பென்சி லா"],
+        a: 2,
+        exp: "Burzil Pass connects Srinagar and Gilgit."
+    },
+    // 48 (a: 1)
+    {
+        qE: "Which pass on the Greater Himalayas connects Srinagar in Kashmir to Leh-Ladakh?",
+        qT: "பெரிய இமயமலையில் காஷ்மீரின் ஸ்ரீநகரை லே-லடாக்குடன் இணைக்கும் கணவாய் எது?",
+        oE: ["Banihal Pass", "Zoji La", "Khardung La", "Bara-Lacha La"],
+        oT: ["பனிஹால் கணவாய்", "ஜோஜி லா", "கர்துங் லா", "பாரா-லாச்சா லா"],
+        a: 1,
+        exp: "Zoji La on the Greater Himalayas connects Srinagar to Leh-Ladakh."
+    },
+
+    // Block 13 (0, 1, 3, 2) - Ladakh & Himachal Passes
+    // 49 (a: 0)
+    {
+        qE: "Under which Border Roads Organisation project was the world's highest motorable road at Umling La in Ladakh constructed?",
+        qT: "லடாக்கின் உம்லிங் லா கணவாயில் உலகின் மிக உயரமான வாகனப் போக்குவரத்துச் சாலை எந்தத் திட்டத்தின் கீழ் கட்டப்பட்டது?",
+        oE: ["Project Himank", "Project Chetak", "Project Beacon", "Project Dantak"],
+        oT: ["புராஜெக்ட் ஹிமாங்க்", "புராஜெக்ட் சேத்தக்", "புராஜெக்ட் பீக்கன்", "புராஜெக்ட் தந்தக்"],
+        a: 0,
+        exp: "The world's highest motorable road at Umling La in Ladakh was constructed through Project Himank."
+    },
+    // 50 (a: 1)
+    {
+        qE: "Through which pass connecting Kinnaur district of Himachal Pradesh to Tibet does the Sutlej River enter India?",
+        qT: "இமாச்சலப் பிரதேசத்தின் கின்னௌர் மாவட்டத்தை திபெத்துடன் இணைக்கும் எந்தக் கணவாய் வழியாக சட்லஜ் நதி இந்தியாவிற்குள் நுழைகிறது?",
+        oE: ["Rohtang Pass", "Shipki La Pass", "Bara-Lacha La Pass", "Debsa Pass"],
+        oT: ["ரோதாங் கணவாய்", "ஷிப்கி லா கணவாய்", "பாரா-லாச்சா லா கணவாய்", "தெப்சா கணவாய்"],
+        a: 1,
+        exp: "The Sutlej River enters India through Shipki La Pass in Himachal Pradesh."
+    },
+    // 51 (a: 3)
+    {
+        qE: "Under which pass in Himachal Pradesh is the 9.02-km Atal Tunnel, connecting Kullu Valley to Lahaul and Spiti valleys, built?",
+        qT: "குலு பள்ளத்தாக்கை லாஹௌல் மற்றும் ஸ்பிதி பள்ளத்தாக்குகளுடன் இணைக்கும் 9.02 கி.மீ நீளமுள்ள அடல் சுரங்கப்பாதை எந்தக் கணவாயின் கீழ் கட்டப்பட்டுள்ளது?",
+        oE: ["Shipki La Pass", "Bara-Lacha La Pass", "Debsa Pass", "Rohtang Pass"],
+        oT: ["ஷிப்கி லா கணவாய்", "பாரா-லாச்சா லா கணவாய்", "தெப்சா கணவாய்", "ரோதாங் கணவாய்"],
+        a: 3,
+        exp: "The Atal Tunnel (9.02 km) is built under the Rohtang Pass in Himachal Pradesh."
+    },
+    // 52 (a: 2)
+    {
+        qE: "Which pass connects Lahaul and Leh by crossing the Zanskar Range?",
+        qT: "ஜஸ்கர் மலைத்தொடரைக் கடந்து லாஹௌல் மற்றும் லே-வை இணைக்கும் கணவாய் எது?",
+        oE: ["Rohtang Pass", "Shipki La Pass", "Bara-Lacha La Pass", "Zoji La"],
+        oT: ["ரோதாங் கணவாய்", "ஷிப்கி லா கணவாய்", "பாரா-லாச்சா லா கணவாய்", "ஜோஜி லா"],
+        a: 2,
+        exp: "Bara-Lacha La Pass connects Lahaul and Leh by crossing the Zanskar Range."
+    },
+
+    // Block 14 (1, 3, 2, 0) - Uttarakhand & Sikkim Passes
+    // 53 (a: 1)
+    {
+        qE: "Which pass in Uttarakhand acts as a tri-junction between Uttarakhand, Tibet, and Nepal?",
+        qT: "உத்தரகாண்ட், திபெத் மற்றும் நேபாளத்திற்கு இடையே முச்சந்தியாகச் செயல்படும் உத்தரகாண்ட் கணவாய் எது?",
+        oE: ["Mana Pass", "Lipu Lekh Pass", "Niti Pass", "Muling La Pass"],
+        oT: ["மானா கணவாய்", "லிபுலேக் கணவாய்", "நிதி கணவாய்", "முலிங் லா கணவாய்"],
+        a: 1,
+        exp: "Lipu Lekh Pass lies at the tri-junction of Uttarakhand, Tibet, and Nepal."
+    },
+    // 54 (a: 3)
+    {
+        qE: "Which seasonal pass in Uttarakhand connects Uttarakhand and Tibet?",
+        qT: "உத்தரகாண்டையும் திபெத்தையும் இணைக்கும் பருவகாலக் கணவாய் எது?",
+        oE: ["Traill's Pass", "Debsa Pass", "Sela Pass", "Muling La Pass"],
+        oT: ["டிரெயில்ஸ் கணவாய்", "தெப்சா கணவாய்", "சேலா கணவாய்", "முலிங் லா கணவாய்"],
+        a: 3,
+        exp: "Muling La (Mauling La) is a seasonal pass connecting Uttarakhand and Tibet."
+    },
+    // 55 (a: 2)
+    {
+        qE: "Which two passes are located on the border of Sikkim and Tibet?",
+        qT: "சிக்கிம் மற்றும் திபெத் எல்லையில் அமைந்துள்ள இரு கணவாய்கள் எவை?",
+        oE: ["Mana Pass and Niti Pass", "Bom Di La and Bum La", "Nathu La and Jelep La", "Shipki La and Rohtang Pass"],
+        oT: ["மானா கணவாய் மற்றும் நிதி கணவாய்", "போம் டி லா மற்றும் பம் லா", "நாது லா மற்றும் ஜெலெப் லா", "ஷிப்கி லா மற்றும் ரோதாங் கணவாய்"],
+        a: 2,
+        exp: "Nathu La and Jelep La are located on the border of Sikkim and Tibet."
+    },
+    // 56 (a: 0)
+    {
+        qE: "Which pass connects Arunachal Pradesh with Lhasa in Tibet?",
+        qT: "அருணாச்சலப் பிரதேசத்தை திபெத்தின் லாசாவுடன் இணைக்கும் கணவாய் எது?",
+        oE: ["Bom Di La Pass", "Diphu Pass", "Pangsu Pass", "Dihang La Pass"],
+        oT: ["போம் டி லா கணவாய்", "திபு கணவாய்", "பாங்சு கணவாய்", "திஹாங் லா கணவாய்"],
+        a: 0,
+        exp: "Bom Di La Pass connects Arunachal Pradesh with Lhasa (Tibet)."
+    },
+
+    // Block 15 (2, 1, 0, 3) - Arunachal Passes
+    // 57 (a: 2)
+    {
+        qE: "Which pass in Arunachal Pradesh is located close to the tri-junction of India, Myanmar, and China?",
+        qT: "இந்தியா, மியான்மர் மற்றும் சீனா ஆகியவற்றின் முச்சந்திக்கு அருகே அருணாச்சலப் பிரதேசத்தில் அமைந்துள்ள கணவாய் எது?",
+        oE: ["Bum La Pass", "Sela Pass", "Diphu Pass", "Bom Di La Pass"],
+        oT: ["பம் லா கணவாய்", "சேலா கணவாய்", "திபு கணவாய்", "போம் டி லா கணவாய்"],
+        a: 2,
+        exp: "Diphu Pass borders Myanmar and lies close to the tri-junction of India, Myanmar, and China."
+    },
+    // 58 (a: 1)
+    {
+        qE: "Which border pass connects China with the Tawang district of Arunachal Pradesh?",
+        qT: "சீனாவை அருணாச்சலப் பிரதேசத்தின் தவாங் மாவட்டத்துடன் இணைக்கும் எல்லைக் கணவாய் எது?",
+        oE: ["Pangsu Pass", "Bum La Pass", "Dihang La Pass", "Yangyap Pass"],
+        oT: ["பாங்சு கணவாய்", "பம் லா கணவாய்", "திஹாங் லா கணவாய்", "யாங்யாப் கணவாய்"],
+        a: 1,
+        exp: "Bum La Pass is a border pass between China and the Tawang district of Arunachal Pradesh."
+    },
+    // 59 (a: 0)
+    {
+        qE: "Through which pass in Arunachal Pradesh does the Brahmaputra River enter India?",
+        qT: "அருணாச்சலப் பிரதேசத்தில் உள்ள எந்தக் கணவாய் வழியாக பிரம்மபுத்திரா ஆறு இந்தியாவிற்குள் நுழைகிறது?",
+        oE: ["Yangyap Pass", "Diphu Pass", "Bom Di La Pass", "Sela Pass"],
+        oT: ["யாங்யாப் கணவாய்", "திபு கணவாய்", "போம் டி லா கணவாய்", "சேலா கணவாய்"],
+        a: 0,
+        exp: "The Brahmaputra River enters India through Yangyap Pass."
+    },
+    // 60 (a: 3)
+    {
+        qE: "Which two passes connect Arunachal Pradesh with Myanmar?",
+        qT: "அருணாச்சலப் பிரதேசத்தை மியான்மருடன் இணைக்கும் இரு கணவாய்கள் எவை?",
+        oE: ["Bom Di La and Bum La", "Nathu La and Jelep La", "Mana and Niti", "Dihang La and Pangsu Pass"],
+        oT: ["போம் டி லா மற்றும் பம் லா", "நாது லா மற்றும் ஜெலெப் லா", "மானா மற்றும் நிதி", "திஹாங் லா மற்றும் பாங்சு கணவாய்"],
+        a: 3,
+        exp: "Both Dihang La Pass and Pangsu Pass connect Arunachal Pradesh and Myanmar."
+    },
+
+    // Block 16 (3, 2, 1, 0) - Northeast Peaks
+    // 61 (a: 3)
+    {
+        qE: "Which is the highest peak of Nagaland?",
+        qT: "நாகாலாந்தின் மிக உயர்ந்த சிகரம் எது?",
+        oE: ["Kangto", "Mt. Iso", "Phawngpui", "Saramati"],
+        oT: ["காங்டோ", "ஐசோ சிகரம்", "பாங்புய்", "சரமதி"],
+        a: 3,
+        exp: "Saramati is the highest peak of Nagaland."
+    },
+    // 62 (a: 2)
+    {
+        qE: "Which is the highest peak of Mizoram, also known as Blue Mountain?",
+        qT: "'நீல மலை' என்றும் அழைக்கப்படும் மிசோரமின் மிக உயர்ந்த சிகரம் எது?",
+        oE: ["Saramati", "Mt. Iso", "Phawngpui", "Thaidawr Tlang"],
+        oT: ["சரமதி", "ஐசோ சிகரம்", "பாங்புய்", "தைதார் த்லாங்"],
+        a: 2,
+        exp: "Phawngpui (Blue Mountain) is the highest peak of Mizoram."
+    },
+    // 63 (a: 1)
+    {
+        qE: "Which is the highest peak of Manipur?",
+        qT: "மணிப்பூரின் மிக உயர்ந்த சிகரம் எது?",
+        oE: ["Saramati", "Mt. Iso", "Kangto", "Gorichen Peak"],
+        oT: ["சரமதி", "ஐசோ சிகரம்", "காங்டோ", "கோரிசென் சிகரம்"],
+        a: 1,
+        exp: "Mt. Iso is the highest peak of Manipur."
+    },
+    // 64 (a: 0)
+    {
+        qE: "Which is the highest peak of Arunachal Pradesh?",
+        qT: "அருணாச்சலப் பிரதேசத்தின் மிக உயர்ந்த சிகரம் எது?",
+        oE: ["Kangto", "Saramati", "Mt. Jhopuno", "Phawngpui"],
+        oT: ["காங்டோ", "சரமதி", "ஜோபுனோ சிகரம்", "பாங்புய்"],
+        a: 0,
+        exp: "Kangto is the highest peak of Arunachal Pradesh, while Gorichen Peak is also located in Arunachal Pradesh."
+    },
+
+    // Block 17 (0, 2, 3, 1) - More Peaks & Map Details
+    // 65 (a: 0)
+    {
+        qE: "In which Indian state is Mt. Jhopuno located?",
+        qT: "ஜோபுனோ சிகரம் (Mt. Jhopuno) எந்த இந்திய மாநிலத்தில் அமைந்துள்ளது?",
+        oE: ["Sikkim", "Arunachal Pradesh", "Tripura", "Nagaland"],
+        oT: ["சிக்கிம்", "அருணாச்சலப் பிரதேசம்", "திரிபுரா", "நாகாலாந்து"],
+        a: 0,
+        exp: "Mt. Jhopuno is located in Sikkim."
+    },
+    // 66 (a: 2)
+    {
+        qE: "In which Indian state is Thaidawr Tlang located?",
+        qT: "தைதார் த்லாங் (Thaidawr Tlang) எந்த இந்திய மாநிலத்தில் அமைந்துள்ளது?",
+        oE: ["Mizoram", "Manipur", "Tripura", "Nagaland"],
+        oT: ["மிசோரம்", "மணிப்பூர்", "திரிபுரா", "நாகாலாந்து"],
+        a: 2,
+        exp: "Thaidawr Tlang is located in Tripura."
+    },
+    // 67 (a: 3)
+    {
+        qE: "In which Indian state is Gorichen Peak located?",
+        qT: "கோரிசென் சிகரம் எந்த இந்திய மாநிலத்தில் அமைந்துள்ளது?",
+        oE: ["Sikkim", "Uttarakhand", "Himachal Pradesh", "Arunachal Pradesh"],
+        oT: ["சிக்கிம்", "உத்தரகாண்ட்", "இமாச்சலப் பிரதேசம்", "அருணாச்சலப் பிரதேசம்"],
+        a: 3,
+        exp: "Gorichen Peak is located in Arunachal Pradesh."
+    },
+    // 68 (a: 1)
+    {
+        qE: "Which mountain range in the Trans Himalayas has the steepest (highest) slope?",
+        qT: "டிரான்ஸ் இமயமலையில் மிக அதிக சரிவைக் கொண்ட மலைத்தொடர் எது?",
+        oE: ["Karakoram Range", "Ladakh Range", "Zanskar Range", "Pir Panjal Range"],
+        oT: ["காரகோரம் மலைத்தொடர்", "லடாக் மலைத்தொடர்", "ஜஸ்கர் மலைத்தொடர்", "பீர் பாஞ்சால் மலைத்தொடர்"],
+        a: 1,
+        exp: "The Ladakh Range is noted for having the highest slope."
+    },
+
+    // Block 18 (1, 0, 2, 3) - Deep Details from Notes
+    // 69 (a: 1)
+    {
+        qE: "What is the width of the Lesser Himalayas (Middle Himalayas / Himachal)?",
+        qT: "சிறிய இமயமலையின் (மத்திய இமயமலை / இமாச்சல்) அகலம் எவ்வளவு?",
+        oE: ["120–190 km", "60–80 km", "10–50 km", "200–250 km"],
+        oT: ["120–190 கி.மீ", "60–80 கி.மீ", "10–50 கி.மீ", "200–250 கி.மீ"],
+        a: 1,
+        exp: "The Lesser Himalayas have a width of 60–80 km and an average height of 4,000 m."
+    },
+    // 70 (a: 0)
+    {
+        qE: "Which two volcanic islands are located in the Andaman & Nicobar Islands?",
+        qT: "அந்தமான் & நிக்கோபார் தீவுகளில் அமைந்துள்ள இரு எரிமலைத் தீவுகள் எவை?",
+        oE: ["Barren and Narcondam", "Minicoy and Andrott", "Ross and Havelock", "Neil and Rutland"],
+        oT: ["பேரன் மற்றும் நார்கொண்டம்", "மினிக்காய் மற்றும் ஆண்ட்ரோட்", "ராஸ் மற்றும் ஹேவ்லாக்", "நீல் மற்றும் ரட்லேண்ட்"],
+        a: 0,
+        exp: "Barren and Narcondam in the Andaman & Nicobar Islands are examples of volcanic mountains."
+    },
+    // 71 (a: 2)
+    {
+        qE: "Which young fold mountain range is located in Africa?",
+        qT: "ஆப்பிரிக்காவில் அமைந்துள்ள இளம் மடிப்பு மலைத்தொடர் எது?",
+        oE: ["Alps", "Rockies", "Atlas", "Caucasus"],
+        oT: ["ஆல்ப்ஸ்", "ராக்கீஸ்", "அட்லஸ்", "காகசஸ்"],
+        a: 2,
+        exp: "The Atlas Mountains are young fold mountains located in Africa."
+    },
+    // 72 (a: 3)
+    {
+        qE: "Which old fold mountain range is located in North America?",
+        qT: "வட அமெரிக்காவில் அமைந்துள்ள பழமையான மடிப்பு மலைத்தொடர் எது?",
+        oE: ["Rockies", "Ural", "Aravalli", "Appalachians"],
+        oT: ["ராக்கீஸ்", "யூரல்", "ஆரவல்லி", "அப்பலாச்சியன்"],
+        a: 3,
+        exp: "The Appalachians in North America are old fold mountains (whereas the Rockies are young fold mountains)."
+    },
+
+    // Block 19 (3, 1, 0, 2) - Glaciers, Rivers & Passes
+    // 73 (a: 3)
+    {
+        qE: "In which region is the Baltoro Glacier of the Karakoram Range located?",
+        qT: "காரகோரம் மலைத்தொடரின் பால்டோரோ பனியாறு எந்தப் பகுதியில் அமைந்துள்ளது?",
+        oE: ["Uttarakhand", "Sikkim", "Himachal Pradesh", "Gilgit-Baltistan"],
+        oT: ["உத்தரகாண்ட்", "சிக்கிம்", "இமாச்சலப் பிரதேசம்", "கில்கிட்-பால்டிஸ்தான்"],
+        a: 3,
+        exp: "Baltoro Glacier is located in Gilgit-Baltistan of Pakistan."
+    },
+    // 74 (a: 1)
+    {
+        qE: "Which glacier is located in Sikkim, as shown in the Glaciers of India map?",
+        qT: "இந்தியப் பனியாறுகள் வரைபடத்தின்படி சிக்கிமில் அமைந்துள்ள பனியாறு எது?",
+        oE: ["Gangotri", "Zemu", "Bara Sigri", "Hispar"],
+        oT: ["கங்கோத்ரி", "சேமு", "பாரா சிக்ரி", "ஹிஸ்பர்"],
+        a: 1,
+        exp: "Zemu Glacier (and Jongsang) are located in Sikkim."
+    },
+    // 75 (a: 0)
+    {
+        qE: "Which mountain range does the Banihal Pass cross?",
+        qT: "பனிஹால் கணவாய் எந்த மலைத்தொடரில் அமைந்துள்ளது?",
+        oE: ["Pir Panjal Range", "Greater Himalayas", "Zanskar Range", "Karakoram Range"],
+        oT: ["பீர் பாஞ்சால் மலைத்தொடர்", "பெரிய இமயமலை", "ஜஸ்கர் மலைத்தொடர்", "காரகோரம் மலைத்தொடர்"],
+        a: 0,
+        exp: "Banihal Pass is on the Pir Panjal Range, Zoji La on the Greater Himalayas, and Photu La & Khardung La on the Zanskar Range."
+    },
+    // 76 (a: 2)
+    {
+        qE: "Which three rivers are major rivers of the Arunachal Himalayas?",
+        qT: "அருணாச்சல இமயமலையின் முக்கிய மூன்று ஆறுகள் எவை?",
+        oE: ["Indus, Jhelum, and Chenab", "Ganga, Yamuna, and Kali", "Kameng, Subansiri, and Dibang", "Ravi, Beas, and Sutlej"],
+        oT: ["சிந்து, ஜீலம் மற்றும் செனாப்", "கங்கை, யமுனை மற்றும் காளி", "காமெங், சுபன்சிரி மற்றும் திபாங்", "ராவி, பியாஸ் மற்றும் சட்லஜ்"],
+        a: 2,
+        exp: "Kameng, Subansiri, and Dibang are important rivers of the Arunachal Himalayas."
+    },
+
+    // Block 20 (2, 3, 1, 0) - Final Standard MCQs
+    // 77 (a: 2)
+    {
+        qE: "Which pass in Himachal Pradesh is shown alongside Rohtang, Bara-Lacha La, and Shipki La on the state's pass map?",
+        qT: "இமாச்சலப் பிரதேச கணவாய் வரைபடத்தில் ரோதாங், பாரா-லாச்சா லா மற்றும் ஷிப்கி லா ஆகியவற்றுடன் காட்டப்பட்டுள்ள கணவாய் எது?",
+        oE: ["Pensi La", "Chang La", "Debsa Pass", "Traill's Pass"],
+        oT: ["பென்சி லா", "சாங் லா", "தெப்சா கணவாய்", "டிரெயில்ஸ் கணவாய்"],
+        a: 2,
+        exp: "Debsa Pass is located in Himachal Pradesh alongside Rohtang, Bara-Lacha La, and Shipki La."
+    },
+    // 78 (a: 3)
+    {
+        qE: "In which Indian state are Mangsha Dhura and Traill's Pass located?",
+        qT: "மங்ஷா துரா மற்றும் டிரெயில்ஸ் கணவாய் எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Himachal Pradesh", "Sikkim", "Arunachal Pradesh", "Uttarakhand"],
+        oT: ["இமாச்சலப் பிரதேசம்", "சிக்கிம்", "அருணாச்சலப் பிரதேசம்", "உத்தரகாண்ட்"],
+        a: 3,
+        exp: "Mangsha Dhura, Traill's Pass, Muling La, Mana, Niti, and Lipu Lekh are located in Uttarakhand."
+    },
+    // 79 (a: 1)
+    {
+        qE: "Which peak in the Greater Himalayas is located at a height of 7,756 m in Uttarakhand?",
+        qT: "உத்தரகாண்டில் 7,756 மீட்டர் உயரத்தில் அமைந்துள்ள பெரிய இமயமலைச் சிகரம் எது?",
+        oE: ["Nanda Devi", "Mt. Kamet", "Annapurna", "Dhaulagiri"],
+        oT: ["நந்தா தேவி", "காமெட் சிகரம்", "அன்னபூர்ணா", "தௌலகிரி"],
+        a: 1,
+        exp: "Mt. Kamet (7,756 m) is located in Uttarakhand."
+    },
+    // 80 (a: 0)
+    {
+        qE: "Which Indian mountain ranges are examples of Block Mountains?",
+        qT: "பிளவு மலைகளுக்கு உதாரணமாக விளங்கும் இந்திய மலைத்தொடர்கள் எவை?",
+        oE: ["Vindhya and Satpura", "Aravalli and Himalayas", "Karakoram and Ladakh", "Patkai and Naga Hills"],
+        oT: ["விந்திய மற்றும் சாத்புரா", "ஆரவல்லி மற்றும் இமயமலை", "காரகோரம் மற்றும் லடாக்", "பட்காய் மற்றும் நாகா குன்றுகள்"],
+        a: 0,
+        exp: "Vindhya and Satpura are examples of Block Mountains in India."
+    },
+
+    // ================= 20 STATEMENT-BASED QUESTIONS (Q81 - Q100) =================
+    // Block 21 (0, 1, 2, 3)
+    // 81 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. The Himalayas are young fold mountains of tectonic origin comprising mainly sedimentary rocks.\n2. The Aravalli Range is a young fold mountain formed recently by volcanic activity.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இமயமலை என்பது முக்கியமாகப் படிவுப் பாறைகளைக் கொண்ட புவித்தட்டு தோற்றமுடைய இளம் மடிப்பு மலைத்தொடராகும்.\n2. ஆரவல்லி மலைத்தொடர் எரிமலைச் செயல்பாட்டால் அண்மையில் உருவான இளம் மடிப்பு மலையாகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Aravalli is an old fold (residual) mountain."
+    },
+    // 82 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. The Indus River flows between the Karakoram Range and the Ladakh Range.\n2. The Indus River flows between the Ladakh Range and the Zanskar Range.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. சிந்து நதி காரகோரம் மலைத்தொடருக்கும் லடாக் மலைத்தொடருக்கும் இடையே பாய்கிறது.\n2. சிந்து நதி லடாக் மலைத்தொடருக்கும் ஜஸ்கர் மலைத்தொடருக்கும் இடையே பாய்கிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect (Shyok flows between Karakoram and Ladakh). Statement 2 is correct."
+    },
+    // 83 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. The Karakoram Range forms India's boundary with Afghanistan and China.\n2. Mt. Rakaposhi and Mt. Gasherbrum are part of the Karakoram Range.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. காரகோரம் மலைத்தொடர் ஆப்கானிஸ்தான் மற்றும் சீனாவுடன் இந்தியாவின் எல்லையை உருவாக்குகிறது.\n2. ரகாபோஷி சிகரம் மற்றும் காஷெர்ப்ரம் சிகரம் ஆகியவை காரகோரம் மலைத்தொடரின் பகுதியாகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 84 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Siachen Glacier is the longest non-polar glacier in the world.\n2. Fedchenko Glacier is located in Antarctica.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. சியாச்சின் பனியாறு உலகின் மிக நீளமான துருவமற்ற பனியாறு ஆகும்.\n2. ஃபெட்சென்கோ பனியாறு அண்டார்டிகாவில் அமைந்துள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. Fedchenko Glacier (Tajikistan) is the longest non-polar glacier, and Siachen is the 2nd longest non-polar glacier."
+    },
+
+    // Block 22 (2, 0, 3, 1)
+    // 85 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Namcha Barwa is the easternmost point of the Greater Himalayas and shows syntaxial bending.\n2. Kedarnath, Badrinath, and Banderpoonch are part of the Great Himalayas.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. நம்சா பர்வா பெரிய இமயமலையின் கிழக்குக் கோடியாகும் மற்றும் கூர்மையான வளைவைக் காட்டுகிறது.\n2. கேதார்நாத், பத்ரிநாத் மற்றும் பந்தர்பூஞ்ச் ஆகியவை பெரிய இமயமலையின் பகுதியாகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 86 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. In Himachal Pradesh, the Lesser Himalayas are known as the Dhauladhar Range.\n2. In Nepal, the Lesser Himalayas are known as the Churia Range.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இமாச்சலப் பிரதேசத்தில் சிறிய இமயமலை தௌலதார் மலைத்தொடர் என்று அழைக்கப்படுகிறது.\n2. நேபாளத்தில் சிறிய இமயமலை சுரியா மலைத்தொடர் என்று அழைக்கப்படுகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because in Nepal the Lesser Himalayas are called the Mahabharat Range (Churia Range is the Shivaliks)."
+    },
+    // 87 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Kangra Valley is a transverse valley that cuts across the mountain trend.\n2. Kullu Valley is a longitudinal valley that runs parallel to the mountain trend.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. காங்க்ரா பள்ளத்தாக்கு மலைத்தொடருக்குக் குறுக்கே செல்லும் குறுக்குப் பள்ளத்தாக்கு ஆகும்.\n2. குலு பள்ளத்தாக்கு மலைத்தொடருக்கு இணையாகச் செல்லும் நீளமான பள்ளத்தாக்கு ஆகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because they are swapped: Kangra is longitudinal and Kullu is transverse."
+    },
+    // 88 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Duns are longitudinal valleys formed between the Trans Himalayas and the Greater Himalayas.\n2. The Outer Himalayas (Shivaliks) have an average height of 1,000 m.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. டூன்கள் டிரான்ஸ் இமயமலைக்கும் பெரிய இமயமலைக்கும் இடையே உருவாகும் நீளமான பள்ளத்தாக்குகள் ஆகும்.\n2. வெளி இமயமலையின் (சிவாலிக்) சராசரி உயரம் 1,000 மீட்டர் ஆகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Duns are formed between the Lesser Himalayas and the Shivaliks. Statement 2 is correct."
+    },
+
+    // Block 23 (1, 3, 0, 2)
+    // 89 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. The Kumaon Himalayas extend between the Indus and Sutlej rivers.\n2. The Himachal and Uttarakhand Himalayas are drained by both the Indus and the Ganga river systems.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. குமாவோன் இமயமலை சிந்து மற்றும் சட்லஜ் ஆறுகளுக்கு இடையே பரவியுள்ளது.\n2. இமாச்சல் மற்றும் உத்தரகாண்ட் இமயமலைகள் சிந்து மற்றும் கங்கை ஆகிய இரு நதி அமைப்புகளாலும் நீர்ப்பாசனம் பெறுகின்றன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Kumaon Himalayas lie between Sutlej and Kali rivers. Statement 2 is correct."
+    },
+    // 90 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Garo, Khasi, and Jaintia hills are part of the Purvanchal Himalayas.\n2. Keibul Lamjao National Park, the world's only floating national park, is located in Mizoram.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. காரோ, காசி மற்றும் ஜெயந்தியா குன்றுகள் பூர்வாஞ்சல் இமயமலையின் பகுதியாகும்.\n2. உலகின் ஒரே மிதக்கும் தேசிய பூங்காவான கெய்புல் லாம்ஜாவோ தேசிய பூங்கா மிசோரமில் அமைந்துள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. Garo, Khasi, and Jaintia hills belong to the Peninsular Plateau, and Keibul Lamjao National Park is in Manipur."
+    },
+    // 91 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Photu La and Khardung La are important passes located on the Zanskar Range.\n2. Dal and Wular are saltwater lakes in the Kashmir region.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஃபோட்டு லா மற்றும் கர்துங் லா ஆகியவை ஜஸ்கர் மலைத்தொடரில் அமைந்துள்ள முக்கிய கணவாய்கள் ஆகும்.\n2. தால் மற்றும் வூலர் ஆகியவை காஷ்மீர் பகுதியில் உள்ள உப்பு நீர் ஏரிகள் ஆகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Dal and Wular are freshwater lakes."
+    },
+    // 92 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Dharamshala, Mussoorie, and Shimla are important hill stations of the Himachal and Uttarakhand Himalayas.\n2. The Monpa, Dafla, Abor, Mishmi, Nyishi, and Nagas are prominent tribes of the Arunachal Himalayas from west to east.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. தர்மசாலா, முசோரி மற்றும் சிம்லா ஆகியவை இமாச்சல் மற்றும் உத்தரகாண்ட் இமயமலையின் முக்கிய மலைவாசஸ்தலங்கள் ஆகும்.\n2. மோன்பா, டஃப்லா, அபோர், மிஷ்மி, நைஷி மற்றும் நாகர்கள் மேற்கிலிருந்து கிழக்காக அருணாச்சல இமயமலையின் முக்கியப் பழங்குடியினர் ஆவர்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+
+    // Block 24 (3, 2, 1, 0)
+    // 93 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. The Brahmaputra River enters India through Shipki La Pass.\n2. The Sutlej River enters India through Yangyap Pass.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிரம்மபுத்திரா ஆறு ஷிப்கி லா கணவாய் வழியாக இந்தியாவிற்குள் நுழைகிறது.\n2. சட்லஜ் ஆறு யாங்யாப் கணவாய் வழியாக இந்தியாவிற்குள் நுழைகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because they are swapped: Sutlej enters through Shipki La Pass, and Brahmaputra enters through Yangyap Pass."
+    },
+    // 94 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Both Mana Pass and Niti Pass connect Uttarakhand with Tibet.\n2. Nathu La Pass links Sikkim and Tibet.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. மானா கணவாய் மற்றும் நிதி கணவாய் ஆகிய இரண்டும் உத்தரகாண்டை திபெத்துடன் இணைக்கின்றன.\n2. நாது லா கணவாய் சிக்கிமையும் திபெத்தையும் இணைக்கிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 95 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. The Atal Tunnel is built under the Bara-Lacha La Pass.\n2. The Atal Tunnel has a length of 9.02 km and is the longest highway tunnel built under the Rohtang Pass.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. அடல் சுரங்கப்பாதை பாரா-லாச்சா லா கணவாயின் கீழ் கட்டப்பட்டுள்ளது.\n2. அடல் சுரங்கப்பாதை 9.02 கி.மீ நீளம் கொண்டது மற்றும் ரோதாங் கணவாயின் கீழ் கட்டப்பட்ட மிக நீளமான நெடுஞ்சாலை சுரங்கப்பாதை ஆகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect. Statement 2 is correct."
+    },
+    // 96 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Mt. Kilimanjaro in Africa and Fujiyama in Japan are examples of volcanic mountains.\n2. The Great African Rift Valley is an example of a young fold mountain system.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஆப்பிரிக்காவின் கிளிமஞ்சாரோ மற்றும் ஜப்பானின் ஃபுஜியாமா ஆகியவை எரிமலைகளுக்கு உதாரணங்கள் ஆகும்.\n2. கிழக்கு ஆப்பிரிக்கப் பிளவுப் பள்ளத்தாக்கு இளம் மடிப்பு மலைத்தொடருக்கு உதாரணமாகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the Great African Rift Valley is associated with block mountains (Graben)."
+    },
+
+    // Block 25 (0, 2, 1, 3)
+    // 97 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. The Patkai Hills, Naga Hills, Manipur Hills, and Mizo/Lushai Hills are important ranges of the Eastern Hills.\n2. Sela Pass is located in Sikkim.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பட்காய், நாகா, மணிப்பூர் மற்றும் மிசோ/லுஷாய் குன்றுகள் கிழக்கு மலைகளின் முக்கியத் தொடர்கள் ஆகும்.\n2. சேலா கணவாய் சிக்கிமில் அமைந்துள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Sela Pass is located in Arunachal Pradesh."
+    },
+    // 98 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Mintaka Pass, Khunjerab Pass, and Aghil Pass are located in the Jammu & Kashmir and Leh-Ladakh region.\n2. Lanak La, Chang La, and Imis La are located in the Ladakh region.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. மின்டாகா கணவாய், குஞ்செராப் கணவாய் மற்றும் அகில் கணவாய் ஆகியவை ஜம்மு & காஷ்மீர் மற்றும் லே-லடாக் பகுதியில் அமைந்துள்ளன.\n2. லனாக் லா, சாங் லா மற்றும் இமிஸ் லா ஆகியவை லடாக் பகுதியில் அமைந்துள்ளன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 99 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Mt. Everest is known as Chomolungma in Nepal and Sagarmatha in Tibet.\n2. The Greater Himalayas are also known as Himadri or Inner Himalayas.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. எவரெஸ்ட் சிகரம் நேபாளத்தில் சோமோலுங்மா என்றும் திபெத்தில் சாகர்மாதா என்றும் அழைக்கப்படுகிறது.\n2. பெரிய இமயமலை இமாத்ரி அல்லது உள் இமயமலை என்றும் அழைக்கப்படுகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Everest is called Sagarmatha in Nepal and Chomolungma in Tibet. Statement 2 is correct."
+    },
+    // 100 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Phawngpui is the highest peak of Nagaland.\n2. Saramati is the highest peak of Mizoram.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பாங்புய் நாகாலாந்தின் மிக உயர்ந்த சிகரமாகும்.\n2. சரமதி மிசோரமின் மிக உயர்ந்த சிகரமாகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because they are swapped: Saramati is the highest peak of Nagaland, and Phawngpui (Blue Mountain) is the highest peak of Mizoram."
+    }
+];
+let quizData = [];
+let currentQ = 0;
+let answers = [];
+let status = []; // 0: Not Visited, 1: Not Answered, 2: Answered, 3: Marked, 4: Answered & Marked
+
+// Shuffle array algorithm
+function shuffleArray(array) {
+    let shuffled = array.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+}
+
+// Switch Views
+function switchView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+}
+
+function startQuiz() {
+    quizData = shuffleArray(baseQuizData);
+   answers = new Array(quizData.length).fill(null);
+   status = new Array(quizData.length).fill(0);
+    
+    switchView('view-quiz');
+    
+    buildPalette();
+    loadQuestion(0);
+    startTimer();
+    
+    if(window.innerWidth <= 768) {
+        document.getElementById('close-palette-btn').style.display = 'block';
+    }
+}
+
+function buildPalette() {
+    const grid = document.getElementById('palette-grid');
+    grid.innerHTML = '';
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.createElement('div');
+        bubble.className = 'q-bubble status-' + status[i];
+        bubble.innerText = (i+1);
+        bubble.id = 'pb-' + i;
+        bubble.onclick = () => jumpToQuestion(i);
+        grid.appendChild(bubble);
+    }
+}
+
+function syncAnswer() {
+    let selected = document.querySelector('input[name="opt"]:checked');
+    if(selected) {
+        answers[currentQ] = parseInt(selected.value);
+    } else {
+        answers[currentQ] = null;
+    }
+}
+
+function updatePaletteCSS() {
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.getElementById('pb-' + i);
+        bubble.className = 'q-bubble status-' + status[i];
+        if(i === currentQ) bubble.classList.add('active');
+    }
+}
+
+function loadQuestion(index) {
+    if(status[currentQ] === 0) {
+        status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    }
+    
+    currentQ = index;
+    if(status[currentQ] === 0) status[currentQ] = 1;
+
+    document.getElementById('q-no').innerText = "Question " + (currentQ + 1);
+    
+    // Format statement questions with line breaks
+    let qTextEn = quizData[currentQ].qE.replace(/\n/g, "<br>");
+    let qTextTa = quizData[currentQ].qT.replace(/\n/g, "<br>");
+    
+    document.getElementById('q-text-en').innerHTML = qTextEn;
+    document.getElementById('q-text-ta').innerHTML = qTextTa;
+
+    let optHtml = '';
+    for(let i=0; i<4; i++) {
+        let checked = (answers[currentQ] === i) ? 'checked' : '';
+        optHtml += `
+            <label class="option-label">
+                <input type="radio" name="opt" value="${i}" ${checked} onchange="syncAnswer()">
+                <div>
+                    <div>${quizData[currentQ].oE[i]}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">${quizData[currentQ].oT[i]}</div>
+                </div>
+            </label>
+        `;
+    }
+    document.getElementById('options-container').innerHTML = optHtml;
+    
+    // Clear scroll position to top of container when moving to a new question
+    document.querySelector('.question-scroll-area').scrollTop = 0;
+    
+    updatePaletteCSS();
+}
+
+function jumpToQuestion(i) {
+    syncAnswer();
+    loadQuestion(i);
+    if(window.innerWidth <= 768) togglePalette();
+}
+
+function saveAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function markAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 4 : 3;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function clearResponse() {
+    answers[currentQ] = null;
+    status[currentQ] = 1;
+    loadQuestion(currentQ);
+}
+
+function prevQuestion() {
+    syncAnswer();
+    if(currentQ > 0) loadQuestion(currentQ - 1);
+}
+
+function togglePalette() {
+    document.getElementById('palette').classList.toggle('open');
+}
+
+// Timer Logic
+let timeLimit = 30 * 60; // 15 mins
+let timerInterval;
+
+function startTimer() {
+    timerInterval = setInterval(() => {
+        timeLimit--;
+        let m = Math.floor(timeLimit / 60).toString().padStart(2, '0');
+        let s = (timeLimit % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = m + ':' + s;
+        if(timeLimit <= 0) {
+            clearInterval(timerInterval);
+            submitExam();
+        }
+    }, 1000);
+}
+
+// Custom Submit Modals
+function showSubmitConfirm() {
+    syncAnswer();
+    let unattempted = answers.filter(a => a === null).length;
+    let warningTxt = document.getElementById('unanswered-warning');
+    if(unattempted > 0) {
+        warningTxt.innerText = `You have ${unattempted} unattempted questions!`;
+        warningTxt.style.display = 'block';
+    } else {
+        warningTxt.style.display = 'none';
+    }
+    document.getElementById('confirm-modal').style.display = 'flex';
+}
+
+function closeSubmitConfirm() {
+    document.getElementById('confirm-modal').style.display = 'none';
+}
+
+function submitExam() {
+    clearInterval(timerInterval);
+    document.getElementById('confirm-modal').style.display = 'none';
+    syncAnswer();
+    
+    let correct = 0, wrong = 0, unattempted = 0;
+    
+    quizData.forEach((q, i) => {
+        if(answers[i] === null) unattempted++;
+        else if(answers[i] === q.a) correct++;
+        else wrong++;
+    });
+    
+    let score = correct - (wrong * 0.3333);
+    
+    document.getElementById('res-score').innerText = score.toFixed(2);
+    document.getElementById('res-correct').innerText = correct;
+    document.getElementById('res-wrong').innerText = wrong;
+    document.getElementById('res-unattempted').innerText = unattempted;
+    document.getElementById('out-of-text').innerText = `(Out of ${quizData.length})`;
+    switchView('view-results');
+}
+
+// Detailed Review with Tabs
+function showDetailedReview() {
+    let htmlCorrect = '';
+    let htmlWrong = '';
+    let htmlUnattempted = '';
+    
+    quizData.forEach((q, i) => {
+        let isAttempted = answers[i] !== null;
+        let isCorrect = isAttempted && answers[i] === q.a;
+        let cssClass = !isAttempted ? 'unattempted' : (isCorrect ? 'correct' : 'wrong');
+        
+        let chosenText = isAttempted ? q.oE[answers[i]] : "None";
+        let correctText = q.oE[q.a];
+        
+        let qText = q.qE.replace(/\n/g, "<br>");
+        let tagHtml = !isAttempted ? `<span class="answer-tag tag-unattempted">Unattempted</span>` : 
+                      isCorrect ? `<span class="answer-tag tag-correct">Correct (+1.0)</span>` : 
+                      `<span class="answer-tag tag-wrong">Incorrect (-0.33)</span>`;
+                      
+        let explanationText = q.exp || `The correct answer is ${correctText}.`;
+        
+        let itemHtml = `
+            <div class="review-item ${cssClass}">
+                <strong style="font-size: 1.1rem; color: #fff;">Q${i+1}: ${qText}</strong><br>
+                ${tagHtml}
+                <div style="margin-top: 15px; font-size: 0.95rem; display: grid; gap: 8px;">
+                    <div><span style="color: var(--text-secondary)">Your Answer:</span> <span style="color: ${!isAttempted ? '#9e9e9e' : isCorrect ? 'var(--color-answered)' : 'var(--color-not-answered)'}">${chosenText}</span></div>
+                    <div><span style="color: var(--text-secondary)">Correct Answer:</span> <span style="color: var(--color-answered); font-weight: bold;">${correctText}</span></div>
+                </div>
+                <div class="explanation-box">
+                    <strong style="color: var(--primary-cyan);">Explanation:</strong><br>
+                    ${explanationText}
+                </div>
+            </div>
+        `;
+        
+        if (!isAttempted) htmlUnattempted += itemHtml;
+        else if (isCorrect) htmlCorrect += itemHtml;
+        else htmlWrong += itemHtml;
+    });
+    
+    // Inject Content
+    document.getElementById('review-content-correct').innerHTML = htmlCorrect || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>No correct answers recorded in this session.</div>";
+    document.getElementById('review-content-wrong').innerHTML = htmlWrong || "<div style='text-align:center; padding: 30px; color: var(--color-answered); font-weight: bold;'>Amazing job! You had no incorrect answers!</div>";
+    document.getElementById('review-content-unattempted').innerHTML = htmlUnattempted || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>You attempted every single question. Great effort!</div>";
+    
+    // Setup Tab counts
+    document.getElementById('tab-count-correct').innerText = document.getElementById('res-correct').innerText;
+    document.getElementById('tab-count-wrong').innerText = document.getElementById('res-wrong').innerText;
+    document.getElementById('tab-count-unattempted').innerText = document.getElementById('res-unattempted').innerText;
+    
+    // Display Section
+    document.getElementById('post-exam-actions').style.display = 'none';
+    document.getElementById('detailed-review-section').style.display = 'block';
+    
+    // Default to the first tab that has data
+    if (htmlWrong) switchTab('wrong');
+    else if (htmlCorrect) switchTab('correct');
+    else switchTab('unattempted');
+}
+
+function switchTab(tabId) {
+    // Reset buttons and content visibility
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    
+    // Activate chosen tab
+    document.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add('active');
+    document.getElementById(`review-content-${tabId}`).classList.add('active');
+}
+</script>
+</body>
+</html>
